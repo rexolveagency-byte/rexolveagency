@@ -14,7 +14,71 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      contact_messages: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          message: string
+          subject: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          message: string
+          subject?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          message?: string
+          subject?: string | null
+        }
+        Relationships: []
+      }
+      project_enquiries: {
+        Row: {
+          additional_info: string | null
+          challenge: string
+          created_at: string
+          desired_solution: string
+          email: string
+          full_name: string
+          id: string
+          organisation: string | null
+          project_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          additional_info?: string | null
+          challenge: string
+          created_at?: string
+          desired_solution: string
+          email: string
+          full_name: string
+          id?: string
+          organisation?: string | null
+          project_type: string
+        }
+        Update: {
+          additional_info?: string | null
+          challenge?: string
+          created_at?: string
+          desired_solution?: string
+          email?: string
+          full_name?: string
+          id?: string
+          organisation?: string | null
+          project_type?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
