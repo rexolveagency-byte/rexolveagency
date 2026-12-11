@@ -14,6 +14,125 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocked_slots: {
+        Row: {
+          created_at: string
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          starts_at: string
+        }
+        Update: {
+          created_at?: string
+          starts_at?: string
+        }
+        Relationships: []
+      }
+      booking_settings: {
+        Row: {
+          booking_window_days: number
+          bookings_open: boolean
+          close_time: string
+          id: number
+          open_time: string
+          slot_minutes: number
+          timezone: string
+          updated_at: string
+          working_days: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          booking_window_days?: number
+          bookings_open?: boolean
+          close_time?: string
+          id?: number
+          open_time?: string
+          slot_minutes?: number
+          timezone?: string
+          updated_at?: string
+          working_days?: number[]
+        }
+        Update: {
+          booking_window_days?: number
+          bookings_open?: boolean
+          close_time?: string
+          id?: number
+          open_time?: string
+          slot_minutes?: number
+          timezone?: string
+          updated_at?: string
+          working_days?: number[]
+        }
+        Relationships: []
+      }
+      bookings: {
+        Row: {
+          created_at: string
+          email: string
+          ends_at: string
+          enquiry_id: string
+          full_name: string
+          id: string
+          meeting_link: string | null
+          meeting_link_sent_at: string | null
+          organisation: string | null
+          project_type: string
+          starts_at: string
+          status: string
+          team_email_status: string
+          timezone: string
+          updated_at: string
+          visitor_email_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          ends_at: string
+          enquiry_id: string
+          full_name: string
+          id?: string
+          meeting_link?: string | null
+          meeting_link_sent_at?: string | null
+          organisation?: string | null
+          project_type: string
+          starts_at: string
+          status?: string
+          team_email_status?: string
+          timezone?: string
+          updated_at?: string
+          visitor_email_status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          ends_at?: string
+          enquiry_id?: string
+          full_name?: string
+          id?: string
+          meeting_link?: string | null
+          meeting_link_sent_at?: string | null
+          organisation?: string | null
+          project_type?: string
+          starts_at?: string
+          status?: string
+          team_email_status?: string
+          timezone?: string
+          updated_at?: string
+          visitor_email_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_enquiry_id_fkey"
+            columns: ["enquiry_id"]
+            isOneToOne: false
+            referencedRelation: "enquiries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contact_messages: {
         Row: {
           created_at: string
@@ -39,6 +158,62 @@ export type Database = {
           id?: string
           message?: string
           subject?: string | null
+        }
+        Relationships: []
+      }
+      date_overrides: {
+        Row: {
+          close_time: string | null
+          created_at: string
+          day: string
+          kind: string
+          note: string | null
+          open_time: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          close_time?: string | null
+          created_at?: string
+          day: string
+          kind: string
+          note?: string | null
+          open_time?: string | null
+        }
+        Update: {
+          close_time?: string | null
+          created_at?: string
+          day?: string
+          kind?: string
+          note?: string | null
+          open_time?: string | null
+        }
+        Relationships: []
+      }
+      enquiries: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          organisation: string | null
+          project_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          organisation?: string | null
+          project_type: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          organisation?: string | null
+          project_type?: string
         }
         Relationships: []
       }
@@ -79,15 +254,40 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -214,6 +414,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin"],
+    },
   },
 } as const
