@@ -5,4 +5,5 @@
 - [ ] Booking confirmation screen
 - [ ] Emails: visitor acknowledgement + team notification (needs verified email domain + team address)
 - [ ] Private admin: sign-in, overview, bookings management, meeting link, availability settings
+- [ ] Every created user account is an admin; public sign-up off
 - [ ] Vercel deploy — not possible from Lovable; Lovable publishes instead
