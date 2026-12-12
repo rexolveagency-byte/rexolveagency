@@ -2,7 +2,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 
-type Props = { to: LinkProps["to"]; children: ReactNode; variant?: "primary" | "ghost"; className?: string };
+type Props = { to: NonNullable<LinkProps["to"]>; children: ReactNode; variant?: "primary" | "ghost"; className?: string };
 
 export function CtaLink({ to, children, variant = "primary", className = "" }: Props) {
   const base =

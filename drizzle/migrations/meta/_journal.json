@@ -15,6 +15,13 @@
       "when": 1796975162681,
       "tag": "0001_booking_system",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797033922723,
+      "tag": "0002_new_users_are_admins",
+      "breakpoints": true
     }
   ]
 }
