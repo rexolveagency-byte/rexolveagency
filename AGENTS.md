@@ -31,6 +31,13 @@ use the editor.
 
 ## Linting
 
+## Booking architecture
+- Keep enquiry validation client-safe and save short enquiries to the current enquiries table; the legacy long-form table is retired.
+- Booking mutations use server-only RPCs with a private enquiry capability and database-side schedule validation; this prevents guessed enquiry IDs and overlapping reservations.
+- Project booking screens share loader-backed calendar settings and fetch time slots interactively; only safe scheduling details cross the public boundary.
+
+## Linting rules
+
 The `lint` script runs Oxlint with the rules in `oxlint.config.ts`.
 Run it after changing code and fix each finding in the code: do not disable a
 rule, add an ignore or add a cast. Fix type errors first.

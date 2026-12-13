@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useState, type FormEvent } from "react";
 import { submitProjectEnquiry } from "@/lib/enquiries.functions";
 import { fieldErrors, PROJECT_TYPES, projectEnquirySchema } from "@/lib/enquiry-schema";
 import { Field, inputClass } from "./Field";
-import { SuccessPanel } from "./FormStatus";
+import { BookingSession } from "./BookingSession";
 
 export function ProjectForm() {
   const submit = useServerFn(submitProjectEnquiry);
@@ -26,11 +27,7 @@ export function ProjectForm() {
 
   if (mutation.data?.ok) {
     return (
-      <SuccessPanel
-        title="Thank you — we've received it."
-        text="Your project enquiry has been saved. We'll review your challenge and get back to you by email."
-        onReset={() => mutation.reset()}
-      />
+      <BookingSession enquiryId={mutation.data.enquiryId} token={mutation.data.token} onReset={() => mutation.reset()} />
     );
   }
 
@@ -65,28 +62,19 @@ export function ProjectForm() {
           </select>
         </Field>
       </div>
-      <Field id="challenge" label="Tell Us About Your Challenge" error={err("challenge")}>
-        <textarea id="challenge" name="challenge" rows={5} className={inputClass} placeholder="What's slowing your business down?" {...aria("challenge")} />
-      </Field>
-      <Field id="desiredSolution" label="What Would You Like the Solution to Do?" error={err("desiredSolution")}>
-        <textarea id="desiredSolution" name="desiredSolution" rows={4} className={inputClass} {...aria("desiredSolution")} />
-      </Field>
-      <Field id="additionalInfo" label="Additional Information" optional>
-        <textarea id="additionalInfo" name="additionalInfo" rows={3} className={inputClass} />
-      </Field>
       {mutation.isError || mutation.data?.ok === false ? (
         <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           Your enquiry couldn't be sent. Please try again in a moment.
         </p>
       ) : null}
-      <button
+      <Button
         type="submit"
         disabled={mutation.isPending}
         className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 font-semibold text-primary-foreground transition-colors hover:bg-primary-glow disabled:opacity-60 sm:w-auto"
       >
         {mutation.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
         {mutation.isPending ? "Sending…" : "Send Project Enquiry"}
-      </button>
+      </Button>
     </form>
   );
 }

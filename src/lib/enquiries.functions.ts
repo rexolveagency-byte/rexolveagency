@@ -5,20 +5,18 @@ export const submitProjectEnquiry = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => projectEnquirySchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("project_enquiries").insert({
+    const { data: enquiry, error } = await supabaseAdmin.from("enquiries").insert({
       full_name: data.fullName,
       email: data.email,
       organisation: data.organisation || null,
       project_type: data.projectType,
-      challenge: data.challenge,
-      desired_solution: data.desiredSolution,
-      additional_info: data.additionalInfo || null,
-    });
+    }).select("id, booking_token").single();
     if (error) {
       console.error("project enquiry insert failed", error);
       return { ok: false as const };
     }
-    return { ok: true as const };
+    if (!enquiry) return { ok: false as const };
+    return { ok: true as const, enquiryId: enquiry.id, token: enquiry.booking_token };
   });
 
 export const submitContactMessage = createServerFn({ method: "POST" })

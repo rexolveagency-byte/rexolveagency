@@ -15,9 +15,6 @@ export const projectEnquirySchema = z.object({
   email: z.string().trim().min(1, "Please enter your email address.").email("Please enter a valid email address.").max(200),
   organisation: optionalText(160),
   projectType: z.enum(PROJECT_TYPES, { message: "Please choose a project type." }),
-  challenge: z.string().trim().min(10, "Please describe your challenge (at least 10 characters).").max(5000),
-  desiredSolution: z.string().trim().min(10, "Please tell us what the solution should do (at least 10 characters).").max(5000),
-  additionalInfo: optionalText(5000),
 });
 export type ProjectEnquiry = z.infer<typeof projectEnquirySchema>;
 
