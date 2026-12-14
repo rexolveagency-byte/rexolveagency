@@ -32,6 +32,8 @@ use the editor.
 ## Linting
 
 ## Booking architecture
+- Admin session reads use authenticated server functions and the caller's RLS client with a server-side role check; private booking details must never cross the public boundary.
+- Keep admin pages under the client-only authenticated layout and email/password sign-in at /auth; public registration is intentionally unavailable.
 - Keep enquiry validation client-safe and save short enquiries to the current enquiries table; the legacy long-form table is retired.
 - Booking mutations use server-only RPCs with a private enquiry capability and database-side schedule validation; this prevents guessed enquiry IDs and overlapping reservations.
 - Project booking screens share loader-backed calendar settings and fetch time slots interactively; only safe scheduling details cross the public boundary.

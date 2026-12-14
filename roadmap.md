@@ -6,6 +6,7 @@
 - [x] "Let's discuss your idea" step + booking calendar (WAT, server-side atomic slot reservation)
 - [x] Booking confirmation screen
 - [ ] Emails: visitor acknowledgement + team notification (needs verified email domain + team address)
-- [ ] Private admin: sign-in, overview, bookings management, meeting link, availability settings
-- [ ] Every created user account is an admin; public sign-up off
+- [x] Simple admin sign-in and booked-session details page with manual Google Meet and email shortcuts
+- [ ] First admin account: owner must create edumoh@rexolve.admin through Lovable Cloud Users (secure creation tool unavailable)
+- [x] Every created user account is an admin; public sign-up off
 - [ ] Vercel deploy — not possible from Lovable; Lovable publishes instead
