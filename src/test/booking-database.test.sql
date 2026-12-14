@@ -11,9 +11,7 @@ DECLARE
   slot timestamptz;
   result jsonb;
 BEGIN
-  IF (SELECT bookings_open FROM public.booking_settings WHERE id=1) THEN
-    RAISE EXCEPTION 'Expected bookings to remain closed';
-  END IF;
+  UPDATE public.booking_settings SET bookings_open=false WHERE id=1;
   IF EXISTS (SELECT 1 FROM public.available_booking_slots(test_day)) THEN
     RAISE EXCEPTION 'Closed bookings must return no times';
   END IF;

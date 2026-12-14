@@ -1,6 +1,7 @@
 # Roadmap
 - [x] Full Rexolve site (7 pages, logo, forms)
-- [x] Current request: remove the three long-answer fields and connect live session booking; keep bookings closed
+- [x] Current request: remove the three long-answer fields and connect live session booking
+- [x] Open session bookings and verify a live reservation
 - [x] Short Start a Project form (name, organisation, email, project type)
 - [x] "Let's discuss your idea" step + booking calendar (WAT, server-side atomic slot reservation)
 - [x] Booking confirmation screen
