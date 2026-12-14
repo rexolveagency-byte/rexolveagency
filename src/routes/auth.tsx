@@ -29,6 +29,7 @@ function AdminSignIn() {
     setReady(true);
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) return navigate({ to: "/admin", replace: true });
+      return undefined;
     }).catch(() => setError("Unable to check your session. Please sign in."));
   }, [navigate]);
 
