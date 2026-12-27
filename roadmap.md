@@ -7,6 +7,7 @@
 - [x] Booking confirmation screen
 - [ ] Emails: visitor acknowledgement + team notification (needs verified email domain + team address)
 - [x] Simple admin sign-in and booked-session details page with manual Google Meet and email shortcuts
-- [ ] First admin account: owner must create edumoh@rexolve.admin through Lovable Cloud Users (secure creation tool unavailable)
-- [x] Every created user account is an admin; public sign-up off
-- [ ] Vercel deploy — not possible from Lovable; Lovable publishes instead
+- [x] Replacement admin `edumoh@rexove.admin` created, confirmed, and explicitly assigned the admin role
+- [x] Public sign-up disabled; admin access is explicitly assigned
+- [ ] Vercel production deploy — verify the existing project and production environment first
+- [ ] Retire the legacy blanket-admin migration for future database provisioning

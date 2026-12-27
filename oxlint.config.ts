@@ -125,8 +125,8 @@ const OFF_FOR_SHADCN_UI = [
 ];
 
 /**
- * Rules turned off per file, for three starter files and the two sign-in helpers Lovable can
- * add. Remove a rule once its file meets it.
+ * Rules turned off per file for existing starter and authentication helpers.
+ * Remove a rule once its file meets it.
  */
 const OFF_FOR_FILES = {
   "src/lib/error-capture.ts": [
@@ -143,6 +143,9 @@ const OFF_FOR_FILES = {
     "typescript/no-unnecessary-type-assertion",
     "typescript/no-unsafe-type-assertion",
   ],
+  // The target type is intentional: these clients are created lazily on first property access.
+  "src/integrations/supabase/client.ts": ["typescript/no-unsafe-type-assertion"],
+  "src/integrations/supabase/client.server.ts": ["typescript/no-unsafe-type-assertion"],
 };
 
 function off(rules: ReadonlyArray<string>): Rules {
@@ -175,15 +178,11 @@ export default {
     ".roo/**",
     ".windsurf/**",
     ".workspace/**",
-    // Lovable keeps project settings here.
+    // Project editor metadata is not application source.
     ".lovable/**",
-    // Lovable Cloud, Lovable Auth, Lovable Emails and the AI Gateway CLI rewrite these files,
-    // so edits do not last.
-    "src/integrations/supabase/**",
-    "src/integrations/lovable/**",
-    "src/integrations/lovable-client.ts",
-    "src/integrations/lovable.server.ts",
-    "src/routes/lovable/email/**",
+    // Generated database types contain redundant unions from Supabase's type generator.
+    "src/integrations/supabase/types.ts",
+    // External integrations and generated email assets are kept out of this lint pass.
     "src/routes/email/unsubscribe.ts",
     "src/lib/email-templates/**",
     "src/generated/ai-gateway/models.d.ts",

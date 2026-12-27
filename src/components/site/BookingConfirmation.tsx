@@ -8,7 +8,7 @@ function stamp(value: string) {
 
 export function BookingConfirmation({ booking, onReset }: { booking: Confirmation; onReset: () => void }) {
   function downloadCalendar() {
-    const content = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Rexolve Agency//Sessions//EN", "BEGIN:VEVENT", `UID:${booking.id}@rexolveagency.lovable.app`, `DTSTAMP:${stamp(new Date().toISOString())}`, `DTSTART:${stamp(booking.startsAt)}`, `DTEND:${stamp(booking.endsAt)}`, "SUMMARY:Rexolve Agency project discussion", "DESCRIPTION:The Rexolve team will send your meeting link separately.", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const content = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Rexolve Agency//Sessions//EN", "BEGIN:VEVENT", `UID:${booking.id}`, `DTSTAMP:${stamp(new Date().toISOString())}`, `DTSTART:${stamp(booking.startsAt)}`, `DTEND:${stamp(booking.endsAt)}`, "SUMMARY:Rexolve Agency project discussion", "DESCRIPTION:The Rexolve team will send your meeting link separately.", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     const url = URL.createObjectURL(new Blob([content], { type: "text/calendar;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
