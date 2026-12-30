@@ -10,6 +10,7 @@ DECLARE
   other_capability uuid;
   booking_id uuid;
   slot timestamptz;
+  second_slot timestamptz;
   result jsonb;
 BEGIN
   IF has_table_privilege('anon', 'public.availability_slots', 'SELECT')
@@ -30,15 +31,15 @@ BEGIN
     RAISE EXCEPTION 'Availability table must be protected by the admin role policy';
   END IF;
 
-  WHILE test_day < today + 60 AND EXISTS (
+  WHILE test_day < today + 59 AND EXISTS (
     SELECT 1 FROM public.bookings b
     WHERE b.status <> 'cancelled'
-      AND (b.starts_at AT TIME ZONE 'Africa/Lagos')::date = test_day
+      AND (b.starts_at AT TIME ZONE 'Africa/Lagos')::date IN (test_day, test_day + 1)
   ) LOOP
     test_day := test_day + 1;
   END LOOP;
-  IF test_day >= today + 60 THEN
-    RAISE EXCEPTION 'No unused day available for booking regression test';
+  IF test_day >= today + 59 THEN
+    RAISE EXCEPTION 'No unused consecutive days available for booking regression test';
   END IF;
 
   UPDATE public.booking_settings SET bookings_open = false WHERE id = 1;
@@ -62,8 +63,16 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.available_booking_slots(test_day + 1)) THEN
     RAISE EXCEPTION 'An open date without explicit slots must not generate times';
   END IF;
-  IF (SELECT count(*) FROM public.available_booking_dates(test_day, test_day + 1)) <> 1 THEN
-    RAISE EXCEPTION 'Only dates with available configured slots should be listed';
+  INSERT INTO public.availability_slots(day, starts_at, ends_at)
+    VALUES (test_day + 1, '16:00', '17:00');
+  SELECT starts_at INTO second_slot
+    FROM public.available_booking_slots(test_day + 1)
+    ORDER BY starts_at LIMIT 1;
+  IF second_slot IS NULL OR (second_slot AT TIME ZONE 'Africa/Lagos')::time <> '16:00' THEN
+    RAISE EXCEPTION 'A second date must use its independently configured time';
+  END IF;
+  IF (SELECT count(*) FROM public.available_booking_dates(test_day, test_day + 1)) <> 2 THEN
+    RAISE EXCEPTION 'Only dates with explicitly configured available slots should be listed';
   END IF;
   IF EXISTS (
     SELECT 1 FROM public.available_booking_slots(test_day)
