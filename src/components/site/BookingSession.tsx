@@ -59,11 +59,10 @@ export function BookingSession({ enquiryId, token, onReset }: { enquiryId: strin
     </div>
   );
 
+  const availableDays = new Set(calendar.available_days);
   function disabledDate(date: Date) {
     const value = localDay(date);
-    if (value < calendar.today || value > calendar.lastDay) return true;
-    const override = calendar.overrides.find((item) => item.day === value);
-    return override ? override.kind !== "open" : !calendar.working_days.includes(date.getDay());
+    return value < calendar.today || value > calendar.lastDay || !availableDays.has(value);
   }
   const selectedDate = day ? new Date(`${day}T12:00:00`) : undefined;
   return (
@@ -71,7 +70,7 @@ export function BookingSession({ enquiryId, token, onReset }: { enquiryId: strin
       <Button variant="ghost" onClick={() => setStep("discuss")}><ArrowLeft aria-hidden /> Back</Button>
       <div>
         <h2 className="text-3xl font-semibold">Choose your session.</h2>
-        <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="size-4" aria-hidden />{calendar.slot_minutes} minutes · All times WAT (UTC+1)</p>
+        <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="size-4" aria-hidden />Only available times are shown · WAT (UTC+1)</p>
       </div>
       <div className="grid gap-8 md:grid-cols-2">
         <Calendar mode="single" selected={selectedDate} defaultMonth={new Date(`${calendar.today}T12:00:00`)} startMonth={new Date(`${calendar.today}T12:00:00`)} endMonth={new Date(`${calendar.lastDay}T12:00:00`)} disabled={disabledDate} onSelect={(date) => { setDay(date ? localDay(date) : ""); setSelected(""); mutation.reset(); }} className="mx-auto rounded-md border border-border" />
@@ -81,7 +80,7 @@ export function BookingSession({ enquiryId, token, onReset }: { enquiryId: strin
           {slots.isError ? <div role="alert"><p className="text-destructive">Available times couldn’t be loaded.</p><Button variant="ghost" onClick={() => { slots.refetch().catch(() => {}); }}><RefreshCw aria-hidden /> Try again</Button></div> : null}
           {day && slots.data?.length === 0 ? <p role="status" className="text-muted-foreground">No times available on this date. Please choose another day.</p> : null}
           <div className="grid grid-cols-2 gap-2">
-            {slots.data?.map((slot) => <Button key={slot.starts_at} variant={selected === slot.starts_at ? "default" : "outline"} aria-pressed={selected === slot.starts_at} onClick={() => { setSelected(slot.starts_at); mutation.reset(); }}>{formatBookingTime(slot.starts_at)}</Button>)}
+            {slots.data?.map((slot) => <Button key={slot.starts_at} variant={selected === slot.starts_at ? "default" : "outline"} aria-pressed={selected === slot.starts_at} onClick={() => { setSelected(slot.starts_at); mutation.reset(); }}>{formatBookingTime(slot.starts_at)}–{formatBookingTime(slot.ends_at)}</Button>)}
           </div>
         </div>
       </div>

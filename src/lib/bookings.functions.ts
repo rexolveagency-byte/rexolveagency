@@ -5,15 +5,18 @@ import { BOOKING_TIMEZONE, bookingDaySchema, bookingRequestSchema, bookingResult
 // These operations project only scheduling data, never visitor records.
 export const getBookingCalendar = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: settings, error } = await supabaseAdmin.from("booking_settings").select("bookings_open, working_days, booking_window_days, slot_minutes").eq("id", 1).single();
+  const { data: settings, error } = await supabaseAdmin.from("booking_settings").select("bookings_open, booking_window_days, timezone").eq("id", 1).single();
   if (error || !settings) throw new Error("Availability could not be loaded. Please try again.");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: BOOKING_TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const lastDate = new Date(`${today}T12:00:00Z`);
   lastDate.setUTCDate(lastDate.getUTCDate() + settings.booking_window_days - 1);
   const lastDay = lastDate.toISOString().slice(0, 10);
-  const { data: overrides, error: overridesError } = await supabaseAdmin.from("date_overrides").select("day, kind").gte("day", today).lte("day", lastDay).order("day").limit(366);
-  if (overridesError) throw new Error("Availability could not be loaded. Please try again.");
-  return { ...settings, today, lastDay, overrides: overrides ?? [] };
+  const { data: availableDays, error: datesError } = await supabaseAdmin.rpc("available_booking_dates", {
+    p_start_day: today,
+    p_end_day: lastDay,
+  });
+  if (datesError || !availableDays) throw new Error("Availability could not be loaded. Please try again.");
+  return { ...settings, today, lastDay, available_days: availableDays.map((item) => item.day) };
 });
 
 export const bookingCalendarOptions = () => queryOptions({ queryKey: ["booking-calendar"], queryFn: () => getBookingCalendar(), staleTime: 0 });

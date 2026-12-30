@@ -5,6 +5,7 @@ import { adminBookingsOptions } from "@/lib/admin-bookings.functions";
 import { formatBookingDate, formatBookingTime } from "@/lib/booking-schema";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { AvailabilityManager } from "@/components/admin/AvailabilityManager";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   loader: ({ context }) => context.queryClient.ensureQueryData(adminBookingsOptions()),
@@ -56,6 +57,7 @@ function AdminSessions() {
         <div className="flex gap-2"><Button variant="outline" disabled={isFetching} onClick={async () => { await refetch(); }}>Refresh</Button><Button variant="outline" disabled={signingOut} onClick={signOut}>{signingOut ? "Signing out…" : "Sign out"}</Button></div>
       </div>
       {error ? <p role="alert" className="mt-5 text-destructive">{error}</p> : null}
+      <AvailabilityManager />
       <p className="mt-8 text-sm text-muted-foreground">{sessions.length} booked {sessions.length === 1 ? "session" : "sessions"}. Create a Google Meet link, then email it to the visitor.</p>
       <div className="mt-5 space-y-4">
         {sessions.length === 0 ? <div className="rounded-2xl border border-border bg-card p-8"><h2 className="font-display text-xl">No sessions booked yet</h2><p className="mt-2 text-sm text-muted-foreground">New bookings will appear here. Use Refresh to check for updates.</p></div> : sessions.map((session) => (

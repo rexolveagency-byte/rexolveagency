@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      availability_slots: {
+        Row: {
+          created_at: string
+          day: string
+          ends_at: string
+          id: string
+          starts_at: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          ends_at: string
+          id?: string
+          starts_at: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          ends_at?: string
+          id?: string
+          starts_at?: string
+        }
+        Relationships: []
+      }
       blocked_slots: {
         Row: {
           created_at: string
@@ -287,6 +311,10 @@ export type Database = {
           ends_at: string
           starts_at: string
         }[]
+      }
+      available_booking_dates: {
+        Args: { p_end_day: string; p_start_day: string }
+        Returns: { day: string }[]
       }
       has_role: {
         Args: {
