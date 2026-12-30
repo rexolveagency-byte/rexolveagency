@@ -29,6 +29,13 @@
       "when": 1797138068531,
       "tag": "0003_live_booking_reservations",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798591330247,
+      "tag": "0004_reconcile_live_booking_schema",
+      "breakpoints": true
     }
   ]
 }

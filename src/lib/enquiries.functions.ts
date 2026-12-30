@@ -12,10 +12,13 @@ export const submitProjectEnquiry = createServerFn({ method: "POST" })
       project_type: data.projectType,
     }).select("id, booking_token").single();
     if (error) {
-      console.error("project enquiry insert failed", error);
+      console.error("project enquiry insert failed", { code: error.code });
       return { ok: false as const };
     }
-    if (!enquiry) return { ok: false as const };
+    if (!enquiry) {
+      console.error("project enquiry insert returned no row");
+      return { ok: false as const };
+    }
     return { ok: true as const, enquiryId: enquiry.id, token: enquiry.booking_token };
   });
 
@@ -30,7 +33,7 @@ export const submitContactMessage = createServerFn({ method: "POST" })
       message: data.message,
     });
     if (error) {
-      console.error("contact message insert failed", error);
+      console.error("contact message insert failed", { code: error.code });
       return { ok: false as const };
     }
     return { ok: true as const };
