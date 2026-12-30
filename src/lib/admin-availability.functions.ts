@@ -101,6 +101,10 @@ export const saveAdminAvailabilitySlot = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     await assertAdmin(context);
+    const { error: publishError } = await context.supabase.from("date_overrides")
+      .upsert({ day: data.day, kind: "open" }, { onConflict: "day", ignoreDuplicates: true });
+    if (publishError) throw new Error("Availability date could not be published. Please try again.");
+
     const result = data.id
       ? await context.supabase.from("availability_slots").update({
           day: data.day,

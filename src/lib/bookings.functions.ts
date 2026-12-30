@@ -19,7 +19,12 @@ export const getBookingCalendar = createServerFn({ method: "GET" }).handler(asyn
   return { ...settings, today, lastDay, available_days: availableDays.map((item) => item.day) };
 });
 
-export const bookingCalendarOptions = () => queryOptions({ queryKey: ["booking-calendar"], queryFn: () => getBookingCalendar(), staleTime: 0 });
+export const bookingCalendarOptions = () => queryOptions({
+  queryKey: ["booking-calendar"],
+  queryFn: () => getBookingCalendar(),
+  staleTime: 0,
+  refetchInterval: 15000,
+});
 
 export const getBookingSlots = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => bookingDaySchema.parse(input))

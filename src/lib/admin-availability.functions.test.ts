@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   from: vi.fn(),
   insert: vi.fn(),
+  upsert: vi.fn(),
   select: vi.fn(),
   single: vi.fn(),
   update: vi.fn(),
@@ -76,7 +77,10 @@ describe("Admin availability authorization", () => {
 
   it("lets an admin create a configured time slot", async () => {
     mocks.rpc.mockResolvedValue({ data: true, error: null });
-    mocks.from.mockReturnValue({ insert: mocks.insert });
+    mocks.from.mockImplementation((table: string) => table === "date_overrides"
+      ? { upsert: mocks.upsert }
+      : { insert: mocks.insert });
+    mocks.upsert.mockResolvedValue({ error: null });
     mocks.insert.mockReturnValue({ select: mocks.select });
     mocks.select.mockReturnValue({ single: mocks.single });
     mocks.single.mockResolvedValue({ data: { id: "slot-id" }, error: null });
@@ -90,12 +94,33 @@ describe("Admin availability authorization", () => {
     ).resolves.toEqual({ ok: true });
 
     expect(mocks.rpc).toHaveBeenCalledWith("has_role", { _user_id: "visitor-user", _role: "admin" });
+    expect(mocks.from).toHaveBeenNthCalledWith(1, "date_overrides");
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      { day: "2026-12-15", kind: "open" },
+      { onConflict: "day", ignoreDuplicates: true },
+    );
     expect(mocks.from).toHaveBeenCalledWith("availability_slots");
     expect(mocks.insert).toHaveBeenCalledWith({
       day: "2026-12-15",
       starts_at: "10:30",
       ends_at: "11:15",
     });
+  });
+
+  it("does not save a slot when publishing its date fails", async () => {
+    mocks.rpc.mockResolvedValue({ data: true, error: null });
+    mocks.from.mockReturnValue({ upsert: mocks.upsert });
+    mocks.upsert.mockResolvedValue({ error: new Error("write denied") });
+
+    await expect(
+      runHandler(saveAdminAvailabilitySlot, {
+        day: "2026-12-15",
+        startsAt: "10:30",
+        endsAt: "11:15",
+      }),
+    ).rejects.toThrow("Availability date could not be published");
+
+    expect(mocks.from).toHaveBeenCalledTimes(1);
   });
 
   it("lets an admin open a date using the existing date override", async () => {
