@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ContactForm } from "@/components/site/ContactForm";
 import { CtaLink } from "@/components/site/CtaLink";
 import { PageHero } from "@/components/site/PageHero";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -37,7 +38,13 @@ function Contact() {
           </div>
           <div className="rounded-3xl border border-border p-8">
             <h2 className="text-xl font-semibold">Email</h2>
-            <p className="mt-3 text-sm text-muted-foreground">A direct email address will be listed here soon. Until then, the form is the quickest way to reach us.</p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Email us at{" "}
+              <a className="text-primary-glow underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>
+                {CONTACT_EMAIL}
+              </a>
+              . You can also use the form to send us a message.
+            </p>
           </div>
         </aside>
       </section>

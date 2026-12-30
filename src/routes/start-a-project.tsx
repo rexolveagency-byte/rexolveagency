@@ -1,10 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHero } from "@/components/site/PageHero";
 import { ProjectForm } from "@/components/site/ProjectForm";
-import { bookingCalendarOptions } from "@/lib/bookings.functions";
 
 export const Route = createFileRoute("/start-a-project")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(bookingCalendarOptions()),
   head: () => ({
     meta: [
       { title: "Start a Project — Rexolve Agency" },
