@@ -8,19 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
-  deleteAdminAvailabilitySlot,
+  deleteAdminAvailabilityTime,
   getAdminAvailability,
-  saveAdminAvailabilitySlot,
+  saveAdminAvailabilityTimes,
   setAdminAvailabilityDate,
   setAdminBookingsOpen,
 } from "@/lib/admin-availability.functions";
-
-type Slot = {
-  id: string;
-  day: string;
-  starts_at: string;
-  ends_at: string;
-};
 
 function dayString(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -31,7 +24,13 @@ function startOfMonth(date: Date) {
 }
 
 function timeLabel(value: string) {
-  return value.slice(0, 5);
+  const [hours, minutes] = value.split(":").map(Number);
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2000, 0, 1, hours, minutes)));
 }
 
 export function AvailabilityManager() {
@@ -44,16 +43,15 @@ export function AvailabilityManager() {
   const currentMonth = startOfMonth(new Date(`${today}T12:00:00`));
   const [month, setMonth] = useState(currentMonth);
   const [selectedDay, setSelectedDay] = useState(today);
-  const [editing, setEditing] = useState<Slot | null>(null);
-  const [startsAt, setStartsAt] = useState("");
-  const [endsAt, setEndsAt] = useState("");
+  const [time, setTime] = useState("");
+  const [draftsByDay, setDraftsByDay] = useState<Record<string, string[]>>({});
   const [error, setError] = useState("");
   const queryClient = useQueryClient();
   const fetchAvailability = useServerFn(getAdminAvailability);
   const updateBookingsOpen = useServerFn(setAdminBookingsOpen);
   const updateDate = useServerFn(setAdminAvailabilityDate);
-  const saveSlot = useServerFn(saveAdminAvailabilitySlot);
-  const removeSlot = useServerFn(deleteAdminAvailabilitySlot);
+  const saveTimes = useServerFn(saveAdminAvailabilityTimes);
+  const removeTime = useServerFn(deleteAdminAvailabilityTime);
   const startDay = dayString(month);
   const endDay = dayString(new Date(month.getFullYear(), month.getMonth() + 1, 0));
   const availability = useQuery({
@@ -65,6 +63,7 @@ export function AvailabilityManager() {
   const slots = availability.data?.slots ?? [];
   const dateOverride = dates.find((item) => item.day === selectedDay);
   const selectedSlots = slots.filter((slot) => slot.day === selectedDay);
+  const pendingTimes = draftsByDay[selectedDay] ?? [];
   const isOpen = dateOverride?.kind === "open";
   const isPast = selectedDay < today;
 
@@ -82,29 +81,22 @@ export function AvailabilityManager() {
     onSuccess: invalidateAvailability,
     onError: (reason) => setError(reason instanceof Error ? reason.message : "Date availability could not be updated."),
   });
-  const slotMutation = useMutation({
-    mutationFn: saveSlot,
+  const timesMutation = useMutation({
+    mutationFn: saveTimes,
     onSuccess: async () => {
-      setEditing(null);
-      setStartsAt("");
-      setEndsAt("");
+      setDraftsByDay((current) => ({ ...current, [selectedDay]: [] }));
       setError("");
       await invalidateAvailability();
     },
-    onError: (reason) => setError(reason instanceof Error ? reason.message : "Availability slot could not be saved."),
+    onError: (reason) => setError(reason instanceof Error ? reason.message : "Availability times could not be saved."),
   });
   const deleteMutation = useMutation({
-    mutationFn: removeSlot,
+    mutationFn: removeTime,
     onSuccess: async () => {
-      if (editing) {
-        setEditing(null);
-        setStartsAt("");
-        setEndsAt("");
-      }
       setError("");
       await invalidateAvailability();
     },
-    onError: (reason) => setError(reason instanceof Error ? reason.message : "Availability slot could not be removed."),
+    onError: (reason) => setError(reason instanceof Error ? reason.message : "Availability time could not be removed."),
   });
 
   function changeMonth(offset: number) {
@@ -112,33 +104,23 @@ export function AvailabilityManager() {
     if (next < currentMonth) return;
     setMonth(next);
     setSelectedDay(next.getTime() === currentMonth.getTime() ? today : dayString(next));
-    setEditing(null);
-    setStartsAt("");
-    setEndsAt("");
-  }
-
-  function editSlot(slot: Slot) {
-    setEditing(slot);
-    setStartsAt(timeLabel(slot.starts_at));
-    setEndsAt(timeLabel(slot.ends_at));
+    setTime("");
     setError("");
   }
 
-  function submitSlot(event: FormEvent<HTMLFormElement>) {
+  function addPendingTime(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!startsAt || !endsAt || startsAt >= endsAt) {
-      setError("Enter a valid start and end time.");
+    if (!time) {
+      setError("Choose a time to add.");
       return;
     }
+    if (selectedSlots.some((slot) => slot.starts_at.slice(0, 5) === time) || pendingTimes.includes(time)) {
+      setError("That time is already configured for this date.");
+      return;
+    }
+    setDraftsByDay((current) => ({ ...current, [selectedDay]: [...pendingTimes, time].toSorted() }));
+    setTime("");
     setError("");
-    slotMutation.mutate({
-      data: {
-        ...(editing ? { id: editing.id } : {}),
-        day: selectedDay,
-        startsAt,
-        endsAt,
-      },
-    });
   }
 
   return (
@@ -178,13 +160,13 @@ export function AvailabilityManager() {
         <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div>
             <div className="mb-3 flex items-center justify-between gap-3">
-              <Button variant="outline" size="sm" disabled={month <= currentMonth} onClick={() => changeMonth(-1)} aria-label="Previous month">
+              <Button variant="outline" size="sm" disabled={month <= currentMonth || timesMutation.isPending} onClick={() => changeMonth(-1)} aria-label="Previous month">
                 <ChevronLeft aria-hidden /> Previous
               </Button>
               <p className="font-medium" aria-live="polite">
                 {month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
               </p>
-              <Button variant="outline" size="sm" onClick={() => changeMonth(1)} aria-label="Next month">
+              <Button variant="outline" size="sm" disabled={timesMutation.isPending} onClick={() => changeMonth(1)} aria-label="Next month">
                 Next <ChevronRight aria-hidden />
               </Button>
             </div>
@@ -197,12 +179,10 @@ export function AvailabilityManager() {
               onSelect={(date) => {
                 if (!date) return;
                 setSelectedDay(dayString(date));
-                setEditing(null);
-                setStartsAt("");
-                setEndsAt("");
+                setTime("");
                 setError("");
               }}
-              disabled={(date) => dayString(date) < today}
+              disabled={(date) => dayString(date) < today || timesMutation.isPending}
               modifiers={{
                 openDate: (date) => dates.some((item) => item.day === dayString(date) && item.kind === "open"),
                 closedDate: (date) => dates.some((item) => item.day === dayString(date) && item.kind !== "open"),
@@ -246,43 +226,67 @@ export function AvailabilityManager() {
                 <ul className="mt-4 divide-y divide-border">
                   {selectedSlots.map((slot) => (
                     <li key={slot.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                      <span className="text-sm">{timeLabel(slot.starts_at)}–{timeLabel(slot.ends_at)} WAT</span>
-                      <div className="flex gap-2">
-                        <Button type="button" size="sm" variant="outline" disabled={isPast || slotMutation.isPending} onClick={() => editSlot(slot)}>Edit</Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled={isPast || deleteMutation.isPending}
-                          onClick={() => {
-                            setError("");
-                            deleteMutation.mutate({ data: { id: slot.id } });
-                          }}
-                        >
-                          Remove
-                        </Button>
-                      </div>
+                      <span className="text-sm">{timeLabel(slot.starts_at)} WAT</span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={isPast || deleteMutation.isPending}
+                        onClick={() => {
+                          setError("");
+                          deleteMutation.mutate({ data: { id: slot.id } });
+                        }}
+                      >
+                        Remove
+                      </Button>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="mt-4 text-sm text-muted-foreground">No time slots configured for this date.</p>}
+              ) : <p className="mt-4 text-sm text-muted-foreground">No times configured for this date.</p>}
 
-              <form className="mt-5 grid gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={submitSlot}>
+              <form className="mt-5 flex flex-wrap items-end gap-3" onSubmit={addPendingTime}>
                 <label className="space-y-1.5 text-sm">
-                  <span>{editing ? "Start time" : "Add start time"}</span>
-                  <Input type="time" step={60} value={startsAt} disabled={isPast || slotMutation.isPending} onChange={(event) => setStartsAt(event.target.value)} required />
+                  <span>Add appointment time</span>
+                  <Input type="time" step={60} value={time} disabled={isPast || timesMutation.isPending} onChange={(event) => setTime(event.target.value)} required />
                 </label>
-                <label className="space-y-1.5 text-sm">
-                  <span>End time</span>
-                  <Input type="time" step={60} value={endsAt} disabled={isPast || slotMutation.isPending} onChange={(event) => setEndsAt(event.target.value)} required />
-                </label>
-                <div className="flex items-end gap-2">
-                  <Button type="submit" disabled={isPast || slotMutation.isPending}>
-                    {slotMutation.isPending ? "Saving…" : editing ? "Save slot" : "Add slot"}
-                  </Button>
-                  {editing ? <Button type="button" variant="outline" disabled={slotMutation.isPending} onClick={() => { setEditing(null); setStartsAt(""); setEndsAt(""); }}>Cancel</Button> : null}
-                </div>
+                <Button type="submit" variant="outline" disabled={isPast || timesMutation.isPending}>Add time</Button>
               </form>
+
+              {pendingTimes.length ? (
+                <div className="mt-5 rounded-xl bg-muted/40 p-4">
+                  <h4 className="text-sm font-medium">Unsaved times</h4>
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {pendingTimes.map((pendingTime) => (
+                      <li key={pendingTime}>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={timesMutation.isPending}
+                          onClick={() => setDraftsByDay((current) => ({
+                            ...current,
+                            [selectedDay]: pendingTimes.filter((value) => value !== pendingTime),
+                          }))}
+                          aria-label={`Remove unsaved time ${timeLabel(pendingTime)}`}
+                        >
+                          {timeLabel(pendingTime)} ×
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  <Button
+                    className="mt-4"
+                    type="button"
+                    disabled={isPast || timesMutation.isPending}
+                    onClick={() => {
+                      setError("");
+                      timesMutation.mutate({ data: { day: selectedDay, times: pendingTimes } });
+                    }}
+                  >
+                    {timesMutation.isPending ? "Saving…" : `Save ${pendingTimes.length} ${pendingTimes.length === 1 ? "time" : "times"}`}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

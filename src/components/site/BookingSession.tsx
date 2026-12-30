@@ -80,7 +80,7 @@ export function BookingSession({ enquiryId, token, onReset }: { enquiryId: strin
           {slots.isError ? <div role="alert"><p className="text-destructive">Available times couldn’t be loaded.</p><Button variant="ghost" onClick={() => { slots.refetch().catch(() => {}); }}><RefreshCw aria-hidden /> Try again</Button></div> : null}
           {day && slots.data?.length === 0 ? <p role="status" className="text-muted-foreground">No times available on this date. Please choose another day.</p> : null}
           <div className="grid grid-cols-2 gap-2">
-            {slots.data?.map((slot) => <Button key={slot.starts_at} variant={selected === slot.starts_at ? "default" : "outline"} aria-pressed={selected === slot.starts_at} onClick={() => { setSelected(slot.starts_at); mutation.reset(); }}>{formatBookingTime(slot.starts_at)}–{formatBookingTime(slot.ends_at)}</Button>)}
+            {slots.data?.map((slot) => <Button key={slot.starts_at} variant={selected === slot.starts_at ? "default" : "outline"} aria-pressed={selected === slot.starts_at} onClick={() => { setSelected(slot.starts_at); mutation.reset(); }}>{formatBookingTime(slot.starts_at)}</Button>)}
           </div>
         </div>
       </div>

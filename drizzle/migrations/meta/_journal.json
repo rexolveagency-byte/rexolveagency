@@ -50,6 +50,13 @@
       "when": 1798596000000,
       "tag": "0006_publish_existing_availability_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798656167334,
+      "tag": "0007_individual_booking_times",
+      "breakpoints": true
     }
   ]
 }

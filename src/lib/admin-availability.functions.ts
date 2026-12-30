@@ -15,14 +15,13 @@ const dateStateSchema = z.object({
   isOpen: z.boolean(),
 });
 
-const slotSchema = z.object({
-  id: z.uuid().optional(),
+const timeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+const availabilityTimesSchema = z.object({
   day: z.iso.date(),
-  startsAt: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-  endsAt: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-}).refine(({ startsAt, endsAt }) => startsAt < endsAt, "End time must be after start time.");
+  times: z.array(timeSchema).min(1),
+}).refine(({ times }) => new Set(times).size === times.length, "Times must be unique.");
 
-const slotIdSchema = z.object({ id: z.uuid() });
+const timeIdSchema = z.object({ id: z.uuid() });
 const bookingsOpenSchema = z.object({ open: z.boolean() });
 
 type AdminContext = {
@@ -47,7 +46,7 @@ export const getAdminAvailability = createServerFn({ method: "GET" })
     const [settings, dates, slots] = await Promise.all([
       context.supabase.from("booking_settings").select("bookings_open").eq("id", 1).single(),
       context.supabase.from("date_overrides").select("day, kind").gte("day", data.startDay).lte("day", data.endDay).order("day"),
-      context.supabase.from("availability_slots").select("id, day, starts_at, ends_at").gte("day", data.startDay).lte("day", data.endDay).order("day").order("starts_at"),
+      context.supabase.from("availability_times").select("id, day, starts_at").gte("day", data.startDay).lte("day", data.endDay).order("day").order("starts_at"),
     ]);
     if (settings.error || dates.error || slots.error || !settings.data) {
       throw new Error("Availability could not be loaded. Please try again.");
@@ -95,9 +94,9 @@ export const setAdminAvailabilityDate = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export const saveAdminAvailabilitySlot = createServerFn({ method: "POST" })
+export const saveAdminAvailabilityTimes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => slotSchema.parse(input))
+  .inputValidator((input: unknown) => availabilityTimesSchema.parse(input))
   .handler(async ({ context, data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     await assertAdmin(context);
@@ -105,31 +104,21 @@ export const saveAdminAvailabilitySlot = createServerFn({ method: "POST" })
       .upsert({ day: data.day, kind: "open" }, { onConflict: "day", ignoreDuplicates: true });
     if (publishError) throw new Error("Availability date could not be published. Please try again.");
 
-    const result = data.id
-      ? await context.supabase.from("availability_slots").update({
-          day: data.day,
-          starts_at: data.startsAt,
-          ends_at: data.endsAt,
-        }).eq("id", data.id).select("id").single()
-      : await context.supabase.from("availability_slots").insert({
-          day: data.day,
-          starts_at: data.startsAt,
-          ends_at: data.endsAt,
-        }).select("id").single();
-    if (result.error?.code === "23P01" || result.error?.code === "23505") {
-      throw new Error("That time overlaps or duplicates another availability slot.");
-    }
-    if (result.error) throw new Error("Availability slot could not be saved. Please try again.");
+    const { error } = await context.supabase.from("availability_times").upsert(
+      data.times.map((startsAt) => ({ day: data.day, starts_at: startsAt })),
+      { onConflict: "day,starts_at", ignoreDuplicates: true },
+    );
+    if (error) throw new Error("Availability times could not be saved. Please try again.");
     return { ok: true as const };
   });
 
-export const deleteAdminAvailabilitySlot = createServerFn({ method: "POST" })
+export const deleteAdminAvailabilityTime = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => slotIdSchema.parse(input))
+  .inputValidator((input: unknown) => timeIdSchema.parse(input))
   .handler(async ({ context, data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     await assertAdmin(context);
-    const { data: removed, error } = await context.supabase.from("availability_slots").delete().eq("id", data.id).select("id").maybeSingle();
-    if (error || !removed) throw new Error("Availability slot could not be removed. Please try again.");
+    const { data: removed, error } = await context.supabase.from("availability_times").delete().eq("id", data.id).select("id").maybeSingle();
+    if (error || !removed) throw new Error("Availability time could not be removed. Please try again.");
     return { ok: true as const };
   });

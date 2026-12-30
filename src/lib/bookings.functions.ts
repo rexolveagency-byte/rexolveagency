@@ -11,7 +11,7 @@ export const getBookingCalendar = createServerFn({ method: "GET" }).handler(asyn
   const lastDate = new Date(`${today}T12:00:00Z`);
   lastDate.setUTCDate(lastDate.getUTCDate() + settings.booking_window_days - 1);
   const lastDay = lastDate.toISOString().slice(0, 10);
-  const { data: availableDays, error: datesError } = await supabaseAdmin.rpc("available_booking_dates", {
+  const { data: availableDays, error: datesError } = await supabaseAdmin.rpc("available_booking_days", {
     p_start_day: today,
     p_end_day: lastDay,
   });
@@ -30,9 +30,9 @@ export const getBookingSlots = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => bookingDaySchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: slots, error } = await supabaseAdmin.rpc("available_booking_slots", { p_day: data.day });
+    const { data: times, error } = await supabaseAdmin.rpc("available_booking_times", { p_day: data.day });
     if (error) throw new Error("Available times could not be loaded. Please try again.");
-    return slots;
+    return times;
   });
 
 export const confirmBooking = createServerFn({ method: "POST" })

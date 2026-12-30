@@ -26,9 +26,9 @@ vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: mocks.header
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 
 import {
-  deleteAdminAvailabilitySlot,
+  deleteAdminAvailabilityTime,
   getAdminAvailability,
-  saveAdminAvailabilitySlot,
+  saveAdminAvailabilityTimes,
   setAdminAvailabilityDate,
   setAdminBookingsOpen,
 } from "./admin-availability.functions";
@@ -62,12 +62,17 @@ describe("Admin availability authorization", () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
-  it("rejects invalid time values before accessing the database", async () => {
+  it("rejects invalid or repeated times before accessing the database", async () => {
     expect(() =>
-      runHandler(saveAdminAvailabilitySlot, {
+      runHandler(saveAdminAvailabilityTimes, {
         day: "2026-12-15",
-        startsAt: "24:00",
-        endsAt: "25:00",
+        times: ["24:00"],
+      }),
+    ).toThrow();
+    expect(() =>
+      runHandler(saveAdminAvailabilityTimes, {
+        day: "2026-12-15",
+        times: ["09:00", "09:00"],
       }),
     ).toThrow();
 
@@ -75,21 +80,15 @@ describe("Admin availability authorization", () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
-  it("lets an admin create a configured time slot", async () => {
+  it("lets an admin save multiple independent times for a date", async () => {
     mocks.rpc.mockResolvedValue({ data: true, error: null });
-    mocks.from.mockImplementation((table: string) => table === "date_overrides"
-      ? { upsert: mocks.upsert }
-      : { insert: mocks.insert });
+    mocks.from.mockReturnValue({ upsert: mocks.upsert });
     mocks.upsert.mockResolvedValue({ error: null });
-    mocks.insert.mockReturnValue({ select: mocks.select });
-    mocks.select.mockReturnValue({ single: mocks.single });
-    mocks.single.mockResolvedValue({ data: { id: "slot-id" }, error: null });
 
     await expect(
-      runHandler(saveAdminAvailabilitySlot, {
+      runHandler(saveAdminAvailabilityTimes, {
         day: "2026-12-15",
-        startsAt: "10:30",
-        endsAt: "11:15",
+        times: ["09:00", "11:00", "13:00"],
       }),
     ).resolves.toEqual({ ok: true });
 
@@ -99,12 +98,12 @@ describe("Admin availability authorization", () => {
       { day: "2026-12-15", kind: "open" },
       { onConflict: "day", ignoreDuplicates: true },
     );
-    expect(mocks.from).toHaveBeenCalledWith("availability_slots");
-    expect(mocks.insert).toHaveBeenCalledWith({
-      day: "2026-12-15",
-      starts_at: "10:30",
-      ends_at: "11:15",
-    });
+    expect(mocks.from).toHaveBeenNthCalledWith(2, "availability_times");
+    expect(mocks.upsert).toHaveBeenNthCalledWith(2, [
+      { day: "2026-12-15", starts_at: "09:00" },
+      { day: "2026-12-15", starts_at: "11:00" },
+      { day: "2026-12-15", starts_at: "13:00" },
+    ], { onConflict: "day,starts_at", ignoreDuplicates: true });
   });
 
   it("does not save a slot when publishing its date fails", async () => {
@@ -113,10 +112,9 @@ describe("Admin availability authorization", () => {
     mocks.upsert.mockResolvedValue({ error: new Error("write denied") });
 
     await expect(
-      runHandler(saveAdminAvailabilitySlot, {
+      runHandler(saveAdminAvailabilityTimes, {
         day: "2026-12-15",
-        startsAt: "10:30",
-        endsAt: "11:15",
+        times: ["10:30"],
       }),
     ).rejects.toThrow("Availability date could not be published");
 
@@ -154,14 +152,15 @@ describe("Admin availability authorization", () => {
     expect(mocks.from).toHaveBeenCalledWith("date_overrides");
   });
 
-  it("lets an admin remove an availability slot", async () => {
+  it("lets an admin remove an availability time", async () => {
     mocks.rpc.mockResolvedValue({ data: true, error: null });
     mocks.from.mockReturnValue({
       delete: () => ({ eq: () => ({ select: () => ({ maybeSingle: () => Promise.resolve({ data: { id: "slot-id" }, error: null }) }) }) }),
     });
 
     await expect(
-      runHandler(deleteAdminAvailabilitySlot, { id: "d943e71e-98b0-4dd7-bfa4-fc8d9002c461" }),
+      runHandler(deleteAdminAvailabilityTime, { id: "d943e71e-98b0-4dd7-bfa4-fc8d9002c461" }),
     ).resolves.toEqual({ ok: true });
+    expect(mocks.from).toHaveBeenCalledWith("availability_times");
   });
 });

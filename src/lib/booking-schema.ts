@@ -8,7 +8,7 @@ export const bookingRequestSchema = z.object({
   startsAt: z.iso.datetime({ offset: true }),
 });
 export const bookingResultSchema = z.discriminatedUnion("ok", [
-  z.object({ ok: z.literal(true), id: z.uuid(), startsAt: z.string(), endsAt: z.string() }),
+  z.object({ ok: z.literal(true), id: z.uuid(), startsAt: z.string(), endsAt: z.string().nullable() }),
   z.object({ ok: z.literal(false), reason: z.string() }),
 ]);
 export type BookingConfirmation = Extract<z.infer<typeof bookingResultSchema>, { ok: true }>;

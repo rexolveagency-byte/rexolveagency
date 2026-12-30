@@ -38,6 +38,27 @@ export type Database = {
         }
         Relationships: []
       }
+      availability_times: {
+        Row: {
+          created_at: string
+          day: string
+          id: string
+          starts_at: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          id?: string
+          starts_at: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: string
+          starts_at?: string
+        }
+        Relationships: []
+      }
       blocked_slots: {
         Row: {
           created_at: string
@@ -95,7 +116,7 @@ export type Database = {
         Row: {
           created_at: string
           email: string
-          ends_at: string
+          ends_at: string | null
           enquiry_id: string
           full_name: string
           id: string
@@ -114,7 +135,7 @@ export type Database = {
         Insert: {
           created_at?: string
           email: string
-          ends_at: string
+          ends_at?: string | null
           enquiry_id: string
           full_name: string
           id?: string
@@ -132,7 +153,7 @@ export type Database = {
         Update: {
           created_at?: string
           email?: string
-          ends_at?: string
+          ends_at?: string | null
           enquiry_id?: string
           full_name?: string
           id?: string
@@ -315,6 +336,14 @@ export type Database = {
       available_booking_dates: {
         Args: { p_end_day: string; p_start_day: string }
         Returns: { day: string }[]
+      }
+      available_booking_days: {
+        Args: { p_end_day: string; p_start_day: string }
+        Returns: { day: string }[]
+      }
+      available_booking_times: {
+        Args: { p_day: string }
+        Returns: { starts_at: string }[]
       }
       has_role: {
         Args: {

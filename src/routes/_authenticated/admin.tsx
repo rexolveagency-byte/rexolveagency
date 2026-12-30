@@ -67,7 +67,7 @@ function AdminSessions() {
               <div><dt className="text-muted-foreground">Organisation</dt><dd className="mt-1 break-words">{session.organisation || "Not provided"}</dd></div>
               <div><dt className="text-muted-foreground">Project type</dt><dd className="mt-1 break-words">{session.project_type}</dd></div>
               <div><dt className="text-muted-foreground">Email</dt><dd className="mt-1 break-all"><a href={`mailto:${session.email}`} className="text-primary-glow underline underline-offset-4">{session.email}</a></dd></div>
-              <div><dt className="text-muted-foreground">Session date & time</dt><dd className="mt-1">{formatBookingDate(session.starts_at)}<br />{formatBookingTime(session.starts_at)} – {formatBookingTime(session.ends_at)} WAT</dd></div>
+              <div><dt className="text-muted-foreground">Session date & time</dt><dd className="mt-1">{formatBookingDate(session.starts_at)}<br />{formatBookingTime(session.starts_at)}{session.ends_at ? ` – ${formatBookingTime(session.ends_at)}` : ""} WAT</dd></div>
             </dl>
             <div className="mt-6 flex flex-wrap gap-3">
               <a href="https://meet.google.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-medium">Open Google Meet</a>

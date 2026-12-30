@@ -22,7 +22,7 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { from: mocks.from, rpc: mocks.rpc },
 }));
 
-import { getBookingCalendar, getBookingSlots } from "./bookings.functions";
+import { confirmBooking, getBookingCalendar, getBookingSlots } from "./bookings.functions";
 
 function runInputHandler(handlerRef: unknown, data: unknown) {
   if (typeof handlerRef !== "function") throw new Error("Missing server handler");
@@ -49,17 +49,45 @@ describe("Public booking availability", () => {
       bookings_open: true,
       available_days: ["2026-12-15", "2026-12-17"],
     });
-    expect(mocks.rpc).toHaveBeenCalledWith("available_booking_dates", {
+    expect(mocks.rpc).toHaveBeenCalledWith("available_booking_days", {
       p_start_day: expect.any(String),
       p_end_day: expect.any(String),
     });
   });
 
-  it("returns only saved, available times for the selected date", async () => {
-    const slots = [{ starts_at: "2026-12-15T09:30:00+00:00", ends_at: "2026-12-15T10:15:00+00:00" }];
-    mocks.rpc.mockResolvedValue({ data: slots, error: null });
+  it("returns individual saved times for the selected date", async () => {
+    const times = [{ starts_at: "2026-12-15T09:30:00+00:00" }];
+    mocks.rpc.mockResolvedValue({ data: times, error: null });
 
-    await expect(runInputHandler(getBookingSlots, { day: "2026-12-15" })).resolves.toEqual(slots);
-    expect(mocks.rpc).toHaveBeenCalledWith("available_booking_slots", { p_day: "2026-12-15" });
+    await expect(runInputHandler(getBookingSlots, { day: "2026-12-15" })).resolves.toEqual(times);
+    expect(mocks.rpc).toHaveBeenCalledWith("available_booking_times", { p_day: "2026-12-15" });
+  });
+
+  it("reserves the exact selected date and time without an end time", async () => {
+    const request = {
+      enquiryId: "00000000-0000-4000-8000-000000000001",
+      token: "00000000-0000-4000-8000-000000000002",
+      startsAt: "2026-12-15T12:00:00+00:00",
+    };
+    mocks.rpc.mockResolvedValue({
+      data: {
+        ok: true,
+        id: "00000000-0000-4000-8000-000000000003",
+        startsAt: request.startsAt,
+        endsAt: null,
+      },
+      error: null,
+    });
+
+    await expect(runInputHandler(confirmBooking, request)).resolves.toMatchObject({
+      ok: true,
+      startsAt: request.startsAt,
+      endsAt: null,
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith("reserve_booking", {
+      p_enquiry_id: request.enquiryId,
+      p_token: request.token,
+      p_starts_at: request.startsAt,
+    });
   });
 });
