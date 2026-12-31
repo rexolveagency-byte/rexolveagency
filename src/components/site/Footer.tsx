@@ -9,7 +9,6 @@ const COLS = [
       { to: "/about", label: "About" },
       { to: "/process", label: "Our Process" },
       { to: "/contact", label: "Contact" },
-      { to: "/admin", label: "Admin sessions" },
     ],
   },
   {
